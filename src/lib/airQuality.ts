@@ -57,6 +57,19 @@ interface OpenMeteoAirQualityResponse {
   };
 }
 
+// Static geography cache (lat/lon never change; saves a ~2s geocoding roundtrip)
+const geoCache = new Map<string, OpenMeteoGeoResult>([
+  ['noida', { name: 'Noida', admin1: 'Uttar Pradesh', country: 'India', latitude: 28.58, longitude: 77.33 }],
+  ['mumbai', { name: 'Mumbai', admin1: 'Maharashtra', country: 'India', latitude: 19.07283, longitude: 72.88261 }],
+  ['kolkata', { name: 'Kolkata', admin1: 'West Bengal', country: 'India', latitude: 22.56263, longitude: 88.36304 }],
+  ['delhi', { name: 'Delhi', admin1: 'Delhi', country: 'India', latitude: 28.65195, longitude: 77.23149 }],
+  ['bengaluru', { name: 'Bengaluru', admin1: 'Karnataka', country: 'India', latitude: 12.97194, longitude: 77.59369 }],
+]);
+
+// Short 60s in-memory cache for live Open-Meteo payloads (bypassed when forceRefresh=true)
+const AQI_CACHE_TTL_MS = 60_000;
+const aqCache = new Map<string, { expiresAt: number; payload: LiveAirQualityPayload }>();
+
 function formatHourShort(isoLocal: string): string {
   const match = /T(\d{2}):\d{2}/.exec(isoLocal);
   if (!match) return isoLocal;
@@ -66,25 +79,42 @@ function formatHourShort(isoLocal: string): string {
   return `${h12}${suffix}`;
 }
 
-export async function fetchCityAirQuality(cityQuery: string): Promise<LiveAirQualityPayload> {
+export async function fetchCityAirQuality(
+  cityQuery: string,
+  forceRefresh = false
+): Promise<LiveAirQualityPayload> {
   const trimmed = cityQuery.trim();
   if (!trimmed) {
     throw new Error('City name is required.');
   }
 
-  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-    trimmed
-  )}&count=5&countryCode=IN`;
-
-  const geoRes = await fetch(geoUrl, { cache: 'no-store' });
-  if (!geoRes.ok) {
-    throw new Error(`Open-Meteo Geocoding failed (${geoRes.status}).`);
+  const cacheKey = trimmed.toLowerCase();
+  if (!forceRefresh) {
+    const cached = aqCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload;
+    }
   }
 
-  const geoData = (await geoRes.json()) as { results?: OpenMeteoGeoResult[] };
-  const match = geoData.results?.[0];
+  let match = geoCache.get(cacheKey);
   if (!match) {
-    throw new Error(`No Indian city found matching "${trimmed}". Try Delhi, Noida, Mumbai, Kolkata, or Bengaluru.`);
+    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+      trimmed
+    )}&count=5&countryCode=IN`;
+
+    const geoRes = await fetch(geoUrl, { cache: 'no-store' });
+    if (!geoRes.ok) {
+      throw new Error(`Open-Meteo Geocoding failed (${geoRes.status}).`);
+    }
+
+    const geoData = (await geoRes.json()) as { results?: OpenMeteoGeoResult[] };
+    match = geoData.results?.[0];
+    if (!match) {
+      throw new Error(
+        `No Indian city found matching "${trimmed}". Try Delhi, Noida, Mumbai, Kolkata, or Bengaluru.`
+      );
+    }
+    geoCache.set(cacheKey, match);
   }
 
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${match.latitude}&longitude=${match.longitude}&current=pm10,pm2_5,us_aqi&hourly=pm10,pm2_5,us_aqi&timezone=Asia%2FKolkata&forecast_days=1`;
@@ -124,7 +154,7 @@ export async function fetchCityAirQuality(cityQuery: string): Promise<LiveAirQua
     };
   });
 
-  return {
+  const payload: LiveAirQualityPayload = {
     location: {
       name: match.name,
       state: match.admin1 ?? 'India',
@@ -146,4 +176,7 @@ export async function fetchCityAirQuality(cityQuery: string): Promise<LiveAirQua
     source: 'Open-Meteo Air Quality API',
     fetchedAt: new Date().toISOString(),
   };
+
+  aqCache.set(cacheKey, { expiresAt: Date.now() + AQI_CACHE_TTL_MS, payload });
+  return payload;
 }

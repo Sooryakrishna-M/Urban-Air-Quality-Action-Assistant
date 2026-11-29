@@ -166,14 +166,15 @@ export default function HomePage() {
   );
 
   const loadCityAndPlan = useCallback(
-    async (city: string, targetProfile: HouseholdProfile) => {
+    async (city: string, targetProfile: HouseholdProfile, forceRefresh = false) => {
       setAqLoading(true);
       setAqError(null);
 
       try {
-        const res = await fetch(`/api/air-quality?city=${encodeURIComponent(city)}`, {
-          cache: 'no-store',
-        });
+        const res = await fetch(
+          `/api/air-quality?city=${encodeURIComponent(city)}${forceRefresh ? '&refresh=1' : ''}`,
+          { cache: 'no-store' }
+        );
         const data = (await res.json()) as LiveAirQualityPayload & { error?: string };
 
         if (!res.ok) {
@@ -253,63 +254,110 @@ export default function HomePage() {
     : 100;
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#111111]">
-      {/* Top Editorial Masthead */}
-      <header className="border-b border-[#E4E4E7] bg-white">
+    <div className="min-h-screen bg-[#0d0d0e] text-[#f3f3f1]">
+      {/* Top Dark Gray Sticky Masthead */}
+      <header className="sticky top-0 z-30 border-b border-[#2b2b2e] bg-[#0d0d0e]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center bg-[#111111] text-white">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f3f3f1] text-[#0d0d0e]">
               <Wind className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight uppercase">VayuGuard</h1>
-                <span className="border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#52525B]">
+              <div className="flex items-center gap-2.5">
+                <span className="font-display text-xl font-bold tracking-tight uppercase">
+                  VayuGuard
+                </span>
+                <span className="rounded border border-[#2b2b2e] bg-[#161618] px-2 py-0.5 font-mono text-xs font-medium uppercase tracking-wider text-[#a1a1aa]">
                   GRAP-Aware
                 </span>
               </div>
-              <p className="text-xs text-[#52525B]">
+              <p className="text-sm text-[#a1a1aa]">
                 Urban Air Quality Action Assistant · India
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex items-center gap-2 border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 font-mono text-[11px] text-[#3F3F46]">
-              <span className="inline-block h-2 w-2 rounded-full bg-[#111111]" />
-              <span>Source: {airQuality?.source ?? 'Open-Meteo Air Quality API'}</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-lg border border-[#2b2b2e] bg-[#161618] px-3.5 py-2 font-mono text-xs text-[#d4d4d8]">
+              <span className="inline-block h-2 w-2 rounded-full bg-[#f3f3f1]" />
+              <span>{airQuality?.source ?? 'Open-Meteo Air Quality API'}</span>
             </div>
             {airQuality && (
-              <div className="flex items-center gap-1.5 border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 font-mono text-[11px] text-[#3F3F46]">
-                <Clock className="h-3.5 w-3.5" />
+              <div className="flex items-center gap-2 rounded-lg border border-[#2b2b2e] bg-[#161618] px-3.5 py-2 font-mono text-xs text-[#d4d4d8]">
+                <Clock className="h-4 w-4 text-[#a1a1aa]" />
                 <span>{formatReadingTime(airQuality.current.readingTime)}</span>
               </div>
             )}
             <button
               type="button"
-              onClick={() => loadCityAndPlan(airQuality?.location.name || cityInput || 'Noida', profile)}
+              onClick={() =>
+                loadCityAndPlan(airQuality?.location.name || cityInput || 'Noida', profile, true)
+              }
               disabled={aqLoading}
-              className="inline-flex items-center gap-1.5 border border-[#111111] bg-[#111111] px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-wider text-white transition hover:bg-[#27272A] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#f3f3f1] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#0d0d0e] transition hover:bg-white disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${aqLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${aqLoading ? 'animate-spin' : ''}`} />
               <span>Sync Live</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        {/* Bold Editorial Mission Hero (explains the core idea immediately) */}
+        <section className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-6 sm:p-8 lg:p-10">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#a1a1aa]">
+            Live Smog Intelligence · India GRAP Protocol · Zero-Cost Household Defense
+          </p>
+          <h1 className="font-display mt-3 max-w-5xl text-[clamp(2.25rem,4.8vw,3.9rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#f3f3f1]">
+            TURN RAW AQI NUMBERS INTO AN HOUR-BY-HOUR HOUSEHOLD SURVIVAL PLAN.
+          </h1>
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#d4d4d8] sm:text-lg">
+            Most air quality apps just show a scary number. <strong className="font-semibold text-[#f3f3f1]">VayuGuard</strong> reads live Open-Meteo particulate data for any Indian city, maps it to official <strong className="font-semibold text-[#f3f3f1]">GRAP Stages I–IV</strong>, calculates the exact 2-hour daytime window to safely open windows, and tailors daily routines and budget indoor hacks to your family.
+          </p>
+
+          <div className="mt-7 grid gap-4 border-t border-[#2b2b2e] pt-6 md:grid-cols-3">
+            <div className="rounded-lg border border-[#2b2b2e] bg-[#1e1e21] p-4">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
+                01 / Live GRAP Severity
+              </span>
+              <p className="mt-1.5 text-base font-medium text-[#f3f3f1]">
+                Real-time PM2.5 &amp; PM10 converted to CPCB Indian AQI and GRAP Stages I–IV.
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#2b2b2e] bg-[#1e1e21] p-4">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
+                02 / Safe Ventilation Window
+              </span>
+              <p className="mt-1.5 text-base font-medium text-[#f3f3f1]">
+                Scans 24h forecasts to pinpoint the cleanest 2-hour window between 10 AM and 5 PM.
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#2b2b2e] bg-[#1e1e21] p-4">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
+                03 / Tailored AI Survival Guide
+              </span>
+              <p className="mt-1.5 text-base font-medium text-[#f3f3f1]">
+                Morning, afternoon &amp; evening actions plus purifier-optional IAQ hacks &amp; commute swaps.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* One-Click Judge Presets */}
-        <section aria-label="One-Click Judge Presets" className="border border-[#E4E4E7] bg-white p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#52525B]">
-              One-Click Judge Presets — Hyper-Personalization Scenarios
-            </span>
-            <span className="font-mono text-[11px] text-[#71717A]">
+        <section
+          aria-label="One-Click Judge Presets"
+          className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-5 sm:p-6"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold tracking-tight text-[#f3f3f1] sm:text-2xl">
+              One-Click Household Scenarios
+            </h2>
+            <span className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
               Live telemetry · Zero mocked AQI
             </span>
           </div>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3.5 md:grid-cols-3">
             {JUDGE_PRESETS.map((preset) => {
               const active = activePresetId === preset.id;
               return (
@@ -317,19 +365,23 @@ export default function HomePage() {
                   key={preset.id}
                   type="button"
                   onClick={() => handlePresetSelect(preset)}
-                  className={`flex flex-col items-start justify-between border p-3.5 text-left transition ${
+                  className={`flex flex-col items-start justify-between rounded-lg border p-4.5 text-left transition ${
                     active
-                      ? 'border-[#111111] bg-[#111111] text-white'
-                      : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#111111] hover:border-[#111111] hover:bg-white'
+                      ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0d0d0e]'
+                      : 'border-[#2b2b2e] bg-[#1e1e21] text-[#f3f3f1] hover:border-[#71717a] hover:bg-[#232327]'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">{preset.label}</span>
-                    <ArrowRight className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-[#71717A]'}`} />
+                    <span className="font-display text-base font-bold sm:text-lg">
+                      {preset.label}
+                    </span>
+                    <ArrowRight
+                      className={`h-5 w-5 shrink-0 ${active ? 'text-[#0d0d0e]' : 'text-[#a1a1aa]'}`}
+                    />
                   </div>
                   <span
-                    className={`mt-1.5 font-mono text-[11px] ${
-                      active ? 'text-[#D4D4D8]' : 'text-[#52525B]'
+                    className={`mt-2 font-mono text-xs ${
+                      active ? 'text-[#27272a]' : 'text-[#a1a1aa]'
                     }`}
                   >
                     {preset.sublabel}
@@ -341,36 +393,36 @@ export default function HomePage() {
         </section>
 
         {/* City Search & Household Controls */}
-        <section className="grid gap-4 border border-[#E4E4E7] bg-white p-4 lg:grid-cols-12">
-          <form onSubmit={handleCitySubmit} className="flex gap-2 lg:col-span-5">
+        <section className="grid gap-4 rounded-xl border border-[#2b2b2e] bg-[#161618] p-5 lg:grid-cols-12">
+          <form onSubmit={handleCitySubmit} className="flex gap-2.5 lg:col-span-5">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#a1a1aa]" />
               <input
                 type="text"
                 value={cityInput}
                 onChange={(e) => setCityInput(e.target.value)}
-                placeholder="Search Indian city (e.g. Delhi, Noida, Bengaluru)..."
+                placeholder="Search Indian city (Delhi, Noida, Bengaluru...)"
                 aria-label="Indian city name"
-                className="h-10 w-full border border-[#E4E4E7] bg-[#FAFAFA] pr-3 pl-9 text-sm text-[#111111] placeholder:text-[#71717A] focus:border-[#111111] focus:bg-white focus:outline-none"
+                className="h-11 w-full rounded-lg border border-[#2b2b2e] bg-[#0d0d0e] pr-3 pl-10 text-base text-[#f3f3f1] placeholder:text-[#71717a] focus:border-[#f3f3f1] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={aqLoading}
-              className="h-10 border border-[#111111] bg-[#111111] px-4 font-mono text-xs font-medium uppercase tracking-wider text-white transition hover:bg-[#27272A] disabled:opacity-50"
+              className="h-11 rounded-lg bg-[#f3f3f1] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-[#0d0d0e] transition hover:bg-white disabled:opacity-50"
             >
               Fetch AQI
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-2 lg:col-span-7 lg:justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 lg:col-span-7 lg:justify-end">
             <button
               type="button"
               onClick={() => handleProfileUpdate({ hasPurifier: !profile.hasPurifier })}
-              className={`h-9 border px-3 font-mono text-xs transition ${
+              className={`h-10 rounded-lg border px-3.5 font-mono text-xs font-medium transition ${
                 profile.hasPurifier
-                  ? 'border-[#111111] bg-[#111111] text-white'
-                  : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#111111]'
+                  ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0d0d0e]'
+                  : 'border-[#2b2b2e] bg-[#1e1e21] text-[#d4d4d8] hover:border-[#71717a]'
               }`}
             >
               Purifier: {profile.hasPurifier ? 'YES' : 'NO'}
@@ -378,10 +430,10 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => handleProfileUpdate({ budgetMode: !profile.budgetMode })}
-              className={`h-9 border px-3 font-mono text-xs transition ${
+              className={`h-10 rounded-lg border px-3.5 font-mono text-xs font-medium transition ${
                 profile.budgetMode
-                  ? 'border-[#111111] bg-[#111111] text-white'
-                  : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#111111]'
+                  ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0d0d0e]'
+                  : 'border-[#2b2b2e] bg-[#1e1e21] text-[#d4d4d8] hover:border-[#71717a]'
               }`}
             >
               Budget Mode: {profile.budgetMode ? 'ON' : 'OFF'}
@@ -389,10 +441,10 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => handleProfileUpdate({ hasRespiratoryRisk: !profile.hasRespiratoryRisk })}
-              className={`h-9 border px-3 font-mono text-xs transition ${
+              className={`h-10 rounded-lg border px-3.5 font-mono text-xs font-medium transition ${
                 profile.hasRespiratoryRisk
-                  ? 'border-[#111111] bg-[#111111] text-white'
-                  : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#111111]'
+                  ? 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0d0d0e]'
+                  : 'border-[#2b2b2e] bg-[#1e1e21] text-[#d4d4d8] hover:border-[#71717a]'
               }`}
             >
               Sensitive Group: {profile.hasRespiratoryRisk ? 'YES' : 'NO'}
@@ -405,7 +457,7 @@ export default function HomePage() {
                   commuteMode: e.target.value as HouseholdProfile['commuteMode'],
                 })
               }
-              className="h-9 border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className="h-10 rounded-lg border border-[#2b2b2e] bg-[#1e1e21] px-3 font-mono text-xs text-[#f3f3f1] focus:border-[#f3f3f1] focus:outline-none"
             >
               <option value="car_or_cab">Commute: Car / Cab</option>
               <option value="two_wheeler">Commute: Two-Wheeler</option>
@@ -416,7 +468,7 @@ export default function HomePage() {
         </section>
 
         {aqError && (
-          <div className="flex items-center gap-3 border border-[#DC2626] bg-white p-4 text-sm text-[#DC2626]">
+          <div className="flex items-center gap-3 rounded-xl border border-[#DC2626] bg-[#161618] p-4 text-base text-[#EF4444]">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <span>{aqError}</span>
           </div>
@@ -440,108 +492,112 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-4 lg:col-span-7">
             {/* Severity Alert Banner */}
             <div
-              className={`border p-4 ${
+              className={`rounded-xl border p-5 ${
                 isCritical
                   ? 'border-[#DC2626] bg-[#DC2626] text-white'
                   : isSevere
-                  ? 'border-[#DC2626] bg-white text-[#111111]'
-                  : 'border-[#E4E4E7] bg-white text-[#111111]'
+                  ? 'border-[#DC2626] bg-[#161618] text-[#f3f3f1]'
+                  : 'border-[#2b2b2e] bg-[#161618] text-[#f3f3f1]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   {isSevere ? (
                     <ShieldAlert
-                      className={`h-5 w-5 ${isCritical ? 'text-white' : 'text-[#DC2626]'}`}
+                      className={`h-6 w-6 ${isCritical ? 'text-white' : 'text-[#EF4444]'}`}
                     />
                   ) : (
-                    <Activity className="h-5 w-5 text-[#111111]" />
+                    <Activity className="h-6 w-6 text-[#f3f3f1]" />
                   )}
-                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em]">
+                  <h2 className="font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
                     {airQuality?.grap.stageLabel ?? 'Loading GRAP Status'}
-                  </span>
+                  </h2>
                 </div>
                 {airQuality && (
                   <span
-                    className={`flex items-center gap-1 font-mono text-xs ${
-                      isCritical ? 'text-white/90' : 'text-[#52525B]'
+                    className={`flex items-center gap-1.5 font-mono text-xs ${
+                      isCritical ? 'text-white/90' : 'text-[#a1a1aa]'
                     }`}
                   >
-                    <MapPin className="h-3.5 w-3.5" />
+                    <MapPin className="h-4 w-4" />
                     {airQuality.location.name} ({airQuality.location.latitude.toFixed(2)},{' '}
                     {airQuality.location.longitude.toFixed(2)})
                   </span>
                 )}
               </div>
-              <p className={`mt-2 text-sm ${isCritical ? 'text-white/95' : 'text-[#3F3F46]'}`}>
+              <p
+                className={`mt-2.5 text-base leading-relaxed ${
+                  isCritical ? 'text-white/95' : 'text-[#d4d4d8]'
+                }`}
+              >
                 {airQuality?.grap.summary ?? 'Fetching live station telemetry from Open-Meteo...'}
               </p>
             </div>
 
             {/* 4 Live Telemetry Tiles */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="border border-[#E4E4E7] bg-white p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                  IN-AQI (CPCB Eq.)
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+              <div className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-4">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
+                  IN-AQI (CPCB)
                 </p>
                 <p
-                  className={`mt-1 font-mono text-3xl font-bold tabular-nums ${
-                    isSevere ? 'text-[#DC2626]' : 'text-[#111111]'
+                  className={`font-display mt-1.5 text-4xl font-bold tabular-nums ${
+                    isSevere ? 'text-[#EF4444]' : 'text-[#f3f3f1]'
                   }`}
                 >
                   {airQuality ? airQuality.current.aqi : '—'}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[#52525B]">
+                <p className="mt-1 font-mono text-xs text-[#a1a1aa]">
                   {airQuality?.grap.category ?? '—'}
                 </p>
               </div>
 
-              <div className="border border-[#E4E4E7] bg-white p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+              <div className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-4">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
                   US AQI (Live)
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#111111]">
+                <p className="font-display mt-1.5 text-4xl font-bold tabular-nums text-[#f3f3f1]">
                   {airQuality ? airQuality.current.usAqi : '—'}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[#52525B]">Open-Meteo</p>
+                <p className="mt-1 font-mono text-xs text-[#a1a1aa]">Open-Meteo</p>
               </div>
 
-              <div className="border border-[#E4E4E7] bg-white p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+              <div className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-4">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
                   PM2.5 (µg/m³)
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#111111]">
+                <p className="font-display mt-1.5 text-4xl font-bold tabular-nums text-[#f3f3f1]">
                   {airQuality ? airQuality.current.pm25 : '—'}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[#52525B]">Limit: 60 (24h)</p>
+                <p className="mt-1 font-mono text-xs text-[#a1a1aa]">Limit: 60 (24h)</p>
               </div>
 
-              <div className="border border-[#E4E4E7] bg-white p-3.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+              <div className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-4">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
                   PM10 (µg/m³)
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#111111]">
+                <p className="font-display mt-1.5 text-4xl font-bold tabular-nums text-[#f3f3f1]">
                   {airQuality ? airQuality.current.pm10 : '—'}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[#52525B]">Limit: 100 (24h)</p>
+                <p className="mt-1 font-mono text-xs text-[#a1a1aa]">Limit: 100 (24h)</p>
               </div>
             </div>
 
             {/* Safe Ventilation Window Banner + 24h Hourly PM2.5 Strip */}
-            <div className="border border-[#E4E4E7] bg-white p-4">
+            <div className="rounded-xl border border-[#2b2b2e] bg-[#161618] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">
-                    Deterministic Safe Ventilation Window (10 AM – 5 PM Scan)
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#a1a1aa]">
+                    Safe Ventilation Window (10 AM – 5 PM Scan)
                   </p>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                    <span className="font-mono text-2xl font-bold text-[#111111]">
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
+                    <span className="font-display text-3xl font-bold text-[#f3f3f1]">
                       {airQuality
                         ? `${airQuality.ventilationWindow.startTime} – ${airQuality.ventilationWindow.endTime}`
                         : 'Calculating...'}
                     </span>
                     {airQuality && (
-                      <span className="font-mono text-xs text-[#52525B]">
+                      <span className="font-mono text-sm text-[#a1a1aa]">
                         Window Avg PM2.5: {airQuality.ventilationWindow.avgPm25} µg/m³
                       </span>
                     )}
@@ -550,12 +606,12 @@ export default function HomePage() {
 
                 {airQuality && (
                   <span
-                    className={`border px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider ${
+                    className={`rounded-md border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider ${
                       airQuality.ventilationWindow.status === 'Keep Sealed'
                         ? 'border-[#DC2626] bg-[#DC2626] text-white'
                         : airQuality.ventilationWindow.status === 'Caution'
-                        ? 'border-[#111111] bg-[#F4F4F5] text-[#111111]'
-                        : 'border-[#111111] bg-[#111111] text-white'
+                        ? 'border-[#3f3f46] bg-[#1e1e21] text-[#f3f3f1]'
+                        : 'border-[#f3f3f1] bg-[#f3f3f1] text-[#0d0d0e]'
                     }`}
                   >
                     {airQuality.ventilationWindow.status}
@@ -563,16 +619,16 @@ export default function HomePage() {
                 )}
               </div>
 
-              <p className="mt-2 text-xs leading-relaxed text-[#3F3F46]">
+              <p className="mt-2.5 text-sm leading-relaxed text-[#d4d4d8]">
                 {airQuality?.ventilationWindow.rationale}
               </p>
 
               {/* 24-Hour PM2.5 Forecast Bar Chart */}
               {airQuality && airQuality.hourly.length > 0 && (
-                <div className="mt-4 border-t border-[#E4E4E7] pt-3">
-                  <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <div className="mt-4 border-t border-[#2b2b2e] pt-3.5">
+                  <div className="mb-2 flex items-center justify-between font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
                     <span>24h Hourly PM2.5 Forecast (IST)</span>
-                    <span>Highlighted: Optimal 2h Window</span>
+                    <span>White Bars = Best 2h Window</span>
                   </div>
                   <div className="flex h-16 items-end gap-1">
                     {airQuality.hourly.map((point) => {
@@ -584,23 +640,23 @@ export default function HomePage() {
                         <div
                           key={point.time}
                           title={`${point.time} · PM2.5: ${point.pm25} µg/m³ · IN-AQI: ${point.cpcbAqi}`}
-                          className="group flex flex-1 flex-col items-center justify-end gap-1"
+                          className="flex flex-1 flex-col items-center justify-end gap-1"
                         >
                           <div
                             style={{ height: `${heightPct}%` }}
-                            className={`w-full transition-all ${
+                            className={`w-full rounded-t-sm transition-all ${
                               inWindow
-                                ? 'bg-[#111111] ring-1 ring-[#111111] ring-offset-1'
+                                ? 'bg-[#f3f3f1] ring-1 ring-[#f3f3f1]'
                                 : point.cpcbAqi > 200
-                                ? 'bg-[#DC2626]/75'
-                                : 'bg-[#D4D4D8]'
+                                ? 'bg-[#DC2626]/80'
+                                : 'bg-[#52525b]'
                             }`}
                           />
                         </div>
                       );
                     })}
                   </div>
-                  <div className="mt-1 flex justify-between font-mono text-[9px] text-[#71717A]">
+                  <div className="mt-1.5 flex justify-between font-mono text-xs text-[#a1a1aa]">
                     <span>12a</span>
                     <span>6a</span>
                     <span>12p</span>
@@ -610,39 +666,83 @@ export default function HomePage() {
                 </div>
               )}
             </div>
-
-            {/* Official GRAP Measures */}
-            {airQuality && (
-              <div className="border border-[#E4E4E7] bg-white p-4">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52525B]">
-                  Active GRAP Protocol & Civic Measures
-                </p>
-                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                  {airQuality.grap.officialMeasures.map((measure) => (
-                    <li
-                      key={measure}
-                      className="flex items-start gap-2 text-xs text-[#27272A]"
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#111111]" />
-                      <span>{measure}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         </section>
 
+        {/* Full-Width Prominent Active GRAP Protocol & Civic Measures Section */}
+        {airQuality && (
+          <section
+            aria-label="Active GRAP Protocol and Civic Measures"
+            className={`rounded-xl border p-6 sm:p-8 ${
+              isCritical
+                ? 'border-[#DC2626] bg-[#161618]'
+                : isSevere
+                ? 'border-[#DC2626]/70 bg-[#161618]'
+                : 'border-[#2b2b2e] bg-[#161618]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2b2b2e] pb-5">
+              <div className="flex items-start gap-3">
+                <ShieldAlert
+                  className={`mt-1 h-7 w-7 shrink-0 ${
+                    isSevere ? 'text-[#EF4444]' : 'text-[#f3f3f1]'
+                  }`}
+                />
+                <div>
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#a1a1aa]">
+                    Deterministic Policy &amp; Enforcement Status
+                  </p>
+                  <h2 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#f3f3f1] sm:text-3xl">
+                    Active GRAP Protocol &amp; Civic Measures
+                  </h2>
+                </div>
+              </div>
+
+              <span
+                className={`rounded-lg border px-4 py-2 font-mono text-sm font-bold uppercase tracking-wider ${
+                  isCritical
+                    ? 'border-[#DC2626] bg-[#DC2626] text-white'
+                    : isSevere
+                    ? 'border-[#EF4444] bg-[#1e1e21] text-[#EF4444]'
+                    : 'border-[#3f3f46] bg-[#1e1e21] text-[#f3f3f1]'
+                }`}
+              >
+                {airQuality.grap.stageLabel} · {airQuality.grap.category}
+              </span>
+            </div>
+
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
+              {airQuality.grap.officialMeasures.map((measure, idx) => (
+                <div
+                  key={measure}
+                  className="flex flex-col justify-between rounded-xl border border-[#2b2b2e] bg-[#1e1e21] p-5"
+                >
+                  <span
+                    className={`font-mono text-xs font-semibold uppercase tracking-wider ${
+                      isSevere ? 'text-[#EF4444]' : 'text-[#a1a1aa]'
+                    }`}
+                  >
+                    Directive 0{idx + 1}
+                  </span>
+                  <p className="mt-2.5 text-base font-medium leading-relaxed text-[#f3f3f1] sm:text-lg">
+                    {measure}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Gemini AI Survival Plan Section */}
-        <section className="space-y-4 border border-[#E4E4E7] bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] pb-4">
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="h-5 w-5 text-[#111111]" />
+        <section className="space-y-6 rounded-xl border border-[#2b2b2e] bg-[#161618] p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2b2b2e] pb-5">
+            <div className="flex items-start gap-3">
+              <Sparkles className="mt-1 h-6 w-6 shrink-0 text-[#f3f3f1]" />
               <div>
-                <h2 className="text-base font-bold tracking-tight uppercase">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#f3f3f1] sm:text-3xl">
                   Personalized Household Survival Plan
                 </h2>
-                <p className="font-mono text-[11px] text-[#52525B]">
+                <p className="mt-1 font-mono text-xs text-[#a1a1aa]">
                   Structured Reasoning via {planMeta?.model ?? 'Gemini Flash'} · Grounded Strictly in Live Open-Meteo Telemetry
                 </p>
               </div>
@@ -652,9 +752,9 @@ export default function HomePage() {
               type="button"
               onClick={() => airQuality && generatePlan(airQuality, profile)}
               disabled={!airQuality || planLoading}
-              className="inline-flex items-center gap-2 border border-[#111111] bg-[#111111] px-3.5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-white transition hover:bg-[#27272A] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#f3f3f1] px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#0d0d0e] transition hover:bg-white disabled:opacity-50"
             >
-              <Cpu className={`h-3.5 w-3.5 ${planLoading ? 'animate-pulse' : ''}`} />
+              <Cpu className={`h-4 w-4 ${planLoading ? 'animate-pulse' : ''}`} />
               <span>{planLoading ? 'Synthesizing...' : 'Regenerate Plan'}</span>
             </button>
           </div>
@@ -662,13 +762,16 @@ export default function HomePage() {
           {planLoading && (
             <div className="grid gap-4 md:grid-cols-3">
               {[0, 1, 2].map((idx) => (
-                <div key={idx} className="animate-pulse border border-[#E4E4E7] bg-[#FAFAFA] p-4">
-                  <div className="h-3 w-20 bg-[#E4E4E7]" />
-                  <div className="mt-3 h-5 w-3/4 bg-[#E4E4E7]" />
-                  <div className="mt-3 space-y-2">
-                    <div className="h-3 w-full bg-[#E4E4E7]" />
-                    <div className="h-3 w-5/6 bg-[#E4E4E7]" />
-                    <div className="h-3 w-2/3 bg-[#E4E4E7]" />
+                <div
+                  key={idx}
+                  className="animate-pulse rounded-xl border border-[#2b2b2e] bg-[#1e1e21] p-5"
+                >
+                  <div className="h-4 w-24 rounded bg-[#2b2b2e]" />
+                  <div className="mt-4 h-6 w-3/4 rounded bg-[#2b2b2e]" />
+                  <div className="mt-4 space-y-2.5">
+                    <div className="h-3.5 w-full rounded bg-[#2b2b2e]" />
+                    <div className="h-3.5 w-5/6 rounded bg-[#2b2b2e]" />
+                    <div className="h-3.5 w-2/3 rounded bg-[#2b2b2e]" />
                   </div>
                 </div>
               ))}
@@ -677,72 +780,72 @@ export default function HomePage() {
 
           {!planLoading && planError && (
             <div
-              className={`border p-4 text-sm ${
+              className={`rounded-xl border p-5 text-base ${
                 planError.missingKey
-                  ? 'border-[#111111] bg-[#FAFAFA] text-[#111111]'
-                  : 'border-[#DC2626] bg-white text-[#DC2626]'
+                  ? 'border-[#3f3f46] bg-[#1e1e21] text-[#f3f3f1]'
+                  : 'border-[#DC2626] bg-[#1e1e21] text-[#EF4444]'
               }`}
             >
-              <p className="font-semibold">
+              <p className="font-display text-lg font-bold">
                 {planError.missingKey
                   ? 'Gemini API Key Required for AI Survival Plan'
                   : 'Unable to Generate AI Plan'}
               </p>
-              <p className="mt-1 font-mono text-xs text-[#52525B]">{planError.message}</p>
+              <p className="mt-1.5 font-mono text-sm text-[#d4d4d8]">{planError.message}</p>
             </div>
           )}
 
           {!planLoading && plan && (
-            <div className="space-y-6">
+            <div className="space-y-8">
               {/* Headline Alert */}
               <div
-                className={`border-l-4 bg-[#FAFAFA] p-4 ${
-                  isCritical || isSevere ? 'border-l-[#DC2626]' : 'border-l-[#111111]'
+                className={`rounded-lg border border-[#2b2b2e] border-l-4 bg-[#1e1e21] p-5 ${
+                  isCritical || isSevere ? 'border-l-[#DC2626]' : 'border-l-[#f3f3f1]'
                 }`}
               >
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#52525B]">
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#a1a1aa]">
                   Household Action Directive
                 </p>
-                <p className="mt-1 text-base font-semibold text-[#111111]">
+                <p className="font-display mt-1.5 text-xl font-bold leading-snug text-[#f3f3f1] sm:text-2xl">
                   {plan.headlineAlert}
                 </p>
               </div>
 
               {/* Morning / Afternoon / Evening Schedule Cards */}
               <div>
-                <h3 className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#52525B]">
+                <h3 className="font-display mb-4 text-xl font-bold tracking-tight text-[#f3f3f1]">
                   Time-Blocked Daily Protocol
                 </h3>
                 <div className="grid gap-4 md:grid-cols-3">
                   {plan.schedule.map((block) => (
                     <article
                       key={block.timeBlock}
-                      className="flex flex-col justify-between border border-[#E4E4E7] bg-[#FAFAFA] p-4"
+                      className="flex flex-col justify-between rounded-xl border border-[#2b2b2e] bg-[#1e1e21] p-5"
                     >
                       <div>
-                        <span className="inline-block border border-[#111111] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#111111]">
+                        <span className="inline-block rounded border border-[#3f3f46] bg-[#161618] px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-[#f3f3f1]">
                           {block.timeBlock}
                         </span>
-                        <h4 className="mt-2.5 text-sm font-bold text-[#111111]">
+                        <h4 className="font-display mt-3 text-lg font-bold leading-snug text-[#f3f3f1]">
                           {block.actionTitle}
                         </h4>
-                        <p className="mt-2 text-xs leading-relaxed text-[#27272A]">
+                        <p className="mt-2.5 text-base leading-relaxed text-[#d4d4d8]">
                           {block.recommendation}
                         </p>
                       </div>
 
-                      <div className="mt-4 space-y-2 border-t border-[#E4E4E7] pt-3 text-xs">
+                      <div className="mt-5 space-y-2.5 border-t border-[#2b2b2e] pt-4 text-sm">
                         <div>
-                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#52525B]">
+                          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
                             Health Impact:{' '}
                           </span>
-                          <span className="text-[#27272A]">{block.healthImpact}</span>
+                          <span className="text-[#e4e4e7]">{block.healthImpact}</span>
                         </div>
                         <div>
-                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#52525B]">
+                          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#a1a1aa]">
                             Emission Impact:{' '}
                           </span>
-                          <span className="text-[#27272A]">{block.emissionImpact}</span>
+                          <span className="text-[#e4e4e7]">{block.emissionImpact}</span>
                         </div>
                       </div>
                     </article>
@@ -751,29 +854,31 @@ export default function HomePage() {
               </div>
 
               {/* Indoor Air Quality Hacks + Commute Swap */}
-              <div className="grid gap-4 lg:grid-cols-12">
+              <div className="grid gap-5 lg:grid-cols-12">
                 <div className="lg:col-span-8">
-                  <div className="mb-3 flex items-center gap-2">
-                    <Home className="h-4 w-4 text-[#111111]" />
-                    <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#52525B]">
+                  <div className="mb-4 flex items-center gap-2.5">
+                    <Home className="h-5 w-5 text-[#f3f3f1]" />
+                    <h3 className="font-display text-xl font-bold tracking-tight text-[#f3f3f1]">
                       Indoor Air Quality Hacks ({profile.hasPurifier ? 'Purifier-Equipped' : 'Zero/Low-Cost Mode'})
                     </h3>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-3">
                     {plan.indoorHacks.map((hack) => (
                       <div
                         key={hack.title}
-                        className="flex flex-col justify-between border border-[#E4E4E7] bg-white p-3.5"
+                        className="flex flex-col justify-between rounded-xl border border-[#2b2b2e] bg-[#1e1e21] p-4.5"
                       >
                         <div>
-                          <h4 className="text-xs font-bold text-[#111111]">{hack.title}</h4>
-                          <p className="mt-1.5 text-xs leading-relaxed text-[#3F3F46]">
+                          <h4 className="font-display text-base font-bold text-[#f3f3f1]">
+                            {hack.title}
+                          </h4>
+                          <p className="mt-2 text-sm leading-relaxed text-[#d4d4d8]">
                             {hack.steps}
                           </p>
                         </div>
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[#E4E4E7] pt-2 font-mono text-[10px] text-[#52525B]">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-1.5 border-t border-[#2b2b2e] pt-3 font-mono text-xs text-[#a1a1aa]">
                           <span>Cost: {hack.costEstimate}</span>
-                          <span>{hack.effectiveness}</span>
+                          <span className="text-[#f3f3f1]">{hack.effectiveness}</span>
                         </div>
                       </div>
                     ))}
@@ -781,28 +886,28 @@ export default function HomePage() {
                 </div>
 
                 <div className="lg:col-span-4">
-                  <div className="mb-3 flex items-center gap-2">
-                    <Leaf className="h-4 w-4 text-[#111111]" />
-                    <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#52525B]">
+                  <div className="mb-4 flex items-center gap-2.5">
+                    <Leaf className="h-5 w-5 text-[#f3f3f1]" />
+                    <h3 className="font-display text-xl font-bold tracking-tight text-[#f3f3f1]">
                       Commute Emission Swap
                     </h3>
                   </div>
-                  <div className="flex h-[calc(100%-1.75rem)] flex-col justify-between border border-[#111111] bg-[#111111] p-4 text-white">
+                  <div className="flex h-[calc(100%-2.25rem)] flex-col justify-between rounded-xl border border-[#3f3f46] bg-[#0d0d0e] p-5 text-[#f3f3f1]">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                        <span className="text-[#A1A1AA] line-through">{plan.commuteSwap.from}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                        <span className="font-semibold text-white">{plan.commuteSwap.to}</span>
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+                        <span className="text-[#a1a1aa] line-through">{plan.commuteSwap.from}</span>
+                        <ArrowRight className="h-4 w-4" />
+                        <span className="font-semibold text-[#f3f3f1]">{plan.commuteSwap.to}</span>
                       </div>
-                      <p className="mt-3 font-mono text-3xl font-bold tabular-nums">
+                      <p className="font-display mt-3 text-4xl font-bold tabular-nums">
                         -{plan.commuteSwap.estimatedCo2SavedKg} kg CO₂
                       </p>
-                      <p className="mt-2 text-xs leading-relaxed text-[#D4D4D8]">
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#d4d4d8]">
                         {plan.commuteSwap.explanation}
                       </p>
                     </div>
                     {planMeta && (
-                      <p className="mt-4 border-t border-white/15 pt-2 font-mono text-[10px] text-[#A1A1AA]">
+                      <p className="mt-4 border-t border-[#2b2b2e] pt-3 font-mono text-xs text-[#a1a1aa]">
                         Model: {planMeta.model}
                       </p>
                     )}
@@ -815,8 +920,8 @@ export default function HomePage() {
       </main>
 
       {/* Transparent Data Attribution Footer */}
-      <footer className="border-t border-[#E4E4E7] bg-white py-5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 font-mono text-[11px] text-[#52525B] sm:px-6 lg:px-8">
+      <footer className="border-t border-[#2b2b2e] bg-[#0d0d0e] py-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 font-mono text-xs text-[#a1a1aa] sm:px-6 lg:px-8">
           <span>
             VayuGuard · Live telemetry from Open-Meteo Air Quality API &amp; Geocoding API
           </span>

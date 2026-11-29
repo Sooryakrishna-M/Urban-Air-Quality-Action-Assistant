@@ -138,8 +138,7 @@ export async function POST(request: NextRequest) {
   ].join('\n');
 
   const candidateModels = [
-    'gemini-3.8-flash',
-    'gemini-3.7-flash',
+    'gemini-3.5-flash-lite',
     'gemini-3.6-flash',
     'gemini-3.5-flash',
     'gemini-2.5-flash',
@@ -161,6 +160,7 @@ export async function POST(request: NextRequest) {
             responseMimeType: 'application/json',
             responseSchema: PLAN_SCHEMA,
             temperature: 0.3,
+            httpOptions: { timeout: 12_000 },
           },
         });
         responseText = response.text;
@@ -174,8 +174,13 @@ export async function POST(request: NextRequest) {
           msg.includes('404') ||
           msg.includes('UNAVAILABLE') ||
           msg.includes('503') ||
+          msg.includes('DEADLINE_EXCEEDED') ||
+          msg.includes('504') ||
           msg.includes('RESOURCE_EXHAUSTED') ||
-          msg.includes('429');
+          msg.includes('429') ||
+          msg.includes('aborted') ||
+          msg.includes('timeout') ||
+          msg.includes('Timeout');
         if (!isTransientOrDeprecated) {
           throw err;
         }
