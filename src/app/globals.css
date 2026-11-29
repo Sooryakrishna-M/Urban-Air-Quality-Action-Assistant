@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fafafa;
+  --foreground: #111111;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes smogDriftSlow {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes smogDriftReverse {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes plumeRise {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.04);
+  }
+}
+
+.animate-smog-slow {
+  animation: smogDriftSlow 9s ease-in-out infinite;
+}
+
+.animate-smog-reverse {
+  animation: smogDriftReverse 11s ease-in-out infinite;
+}
+
+.animate-plume-rise {
+  animation: plumeRise 6s ease-in-out infinite;
+  transform-origin: bottom center;
+}
