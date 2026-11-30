@@ -75,3 +75,16 @@ h4,
   animation: plumeRise 6s ease-in-out infinite;
   transform-origin: bottom center;
 }
+
+:focus-visible {
+  outline: 2px solid #f3f3f1;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-smog-slow,
+  .animate-smog-reverse,
+  .animate-plume-rise {
+    animation: none;
+  }
+}

@@ -58,6 +58,7 @@ interface OpenMeteoAirQualityResponse {
 }
 
 // Static geography cache (lat/lon never change; saves a ~2s geocoding roundtrip)
+const MAX_CACHE_ENTRIES = 100;
 const geoCache = new Map<string, OpenMeteoGeoResult>([
   ['noida', { name: 'Noida', admin1: 'Uttar Pradesh', country: 'India', latitude: 28.58, longitude: 77.33 }],
   ['mumbai', { name: 'Mumbai', admin1: 'Maharashtra', country: 'India', latitude: 19.07283, longitude: 72.88261 }],
@@ -69,6 +70,16 @@ const geoCache = new Map<string, OpenMeteoGeoResult>([
 // Short 60s in-memory cache for live Open-Meteo payloads (bypassed when forceRefresh=true)
 const AQI_CACHE_TTL_MS = 60_000;
 const aqCache = new Map<string, { expiresAt: number; payload: LiveAirQualityPayload }>();
+
+function setBounded<K, V>(map: Map<K, V>, key: K, value: V) {
+  if (map.size >= MAX_CACHE_ENTRIES && !map.has(key)) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) {
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
 
 function formatHourShort(isoLocal: string): string {
   const match = /T(\d{2}):\d{2}/.exec(isoLocal);
@@ -102,7 +113,10 @@ export async function fetchCityAirQuality(
       trimmed
     )}&count=5&countryCode=IN`;
 
-    const geoRes = await fetch(geoUrl, { cache: 'no-store' });
+    const geoRes = await fetch(geoUrl, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8_000),
+    });
     if (!geoRes.ok) {
       throw new Error(`Open-Meteo Geocoding failed (${geoRes.status}).`);
     }
@@ -114,12 +128,15 @@ export async function fetchCityAirQuality(
         `No Indian city found matching "${trimmed}". Try Delhi, Noida, Mumbai, Kolkata, or Bengaluru.`
       );
     }
-    geoCache.set(cacheKey, match);
+    setBounded(geoCache, cacheKey, match);
   }
 
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${match.latitude}&longitude=${match.longitude}&current=pm10,pm2_5,us_aqi&hourly=pm10,pm2_5,us_aqi&timezone=Asia%2FKolkata&forecast_days=1`;
 
-  const aqRes = await fetch(aqUrl, { cache: 'no-store' });
+  const aqRes = await fetch(aqUrl, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8_000),
+  });
   if (!aqRes.ok) {
     throw new Error(`Open-Meteo Air Quality API failed (${aqRes.status}).`);
   }
@@ -177,6 +194,6 @@ export async function fetchCityAirQuality(
     fetchedAt: new Date().toISOString(),
   };
 
-  aqCache.set(cacheKey, { expiresAt: Date.now() + AQI_CACHE_TTL_MS, payload });
+  setBounded(aqCache, cacheKey, { expiresAt: Date.now() + AQI_CACHE_TTL_MS, payload });
   return payload;
 }

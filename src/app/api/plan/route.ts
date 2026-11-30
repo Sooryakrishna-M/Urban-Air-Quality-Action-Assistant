@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type, type Schema } from '@google/genai';
 import { NextRequest, NextResponse } from 'next/server';
-import type { PlanApiRequest, SurvivalPlan } from '@/lib/types';
+import { validatePlanRequest } from '@/lib/planValidation';
+import type { SurvivalPlan } from '@/lib/types';
 
 const PLAN_SCHEMA: Schema = {
   type: Type.OBJECT,
@@ -93,21 +94,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: PlanApiRequest;
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as PlanApiRequest;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
   }
 
-  if (!body?.airQuality?.current || !body?.airQuality?.grap || !body?.airQuality?.ventilationWindow || !body?.profile) {
-    return NextResponse.json(
-      { error: 'Both live airQuality data and household profile are required.' },
-      { status: 400 }
-    );
+  const validation = validatePlanRequest(rawBody);
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { airQuality, profile } = body;
+  const { airQuality, profile } = validation.data;
   const ai = new GoogleGenAI({ apiKey });
 
   const prompt = [
